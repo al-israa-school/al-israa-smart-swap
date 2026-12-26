@@ -26,6 +26,20 @@ SchoolDataset _loadOfficialDataset() {
   );
 }
 
+Future<void> _tapKeypadDigits(
+  WidgetTester tester,
+  String digits, {
+  String prefix = 'pin',
+}) async {
+  for (final digit in digits.split('')) {
+    final keyFinder = find.byKey(Key('$prefix-key-$digit'));
+    await tester.ensureVisible(keyFinder);
+    await tester.tap(keyFinder);
+    await tester.pump();
+  }
+  await tester.pumpAndSettle();
+}
+
 void main() {
   testWidgets('App boots in Arabic RTL and switches smoothly across all 6 tabs', (
     WidgetTester tester,
@@ -123,7 +137,52 @@ void main() {
   );
 
   testWidgets(
-    'Access Gate protects real data, rejects wrong PIN, accepts Arabic digits, and locks back',
+    'On-screen PIN keypad validates SHA-256 secret hash without false errors and locks back',
+    (WidgetTester tester) async {
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      final prefs = await SharedPreferences.getInstance();
+      final dataset = _loadOfficialDataset();
+      final testSecretHash = AccessNotifier.hashPin('7391');
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: <Override>[
+            sharedPreferencesProvider.overrideWithValue(prefs),
+            officialSchoolDatasetProvider.overrideWithValue(dataset),
+            initialAccessModeProvider.overrideWithValue(AccessMode.locked),
+            configuredPinHashProvider.overrideWithValue(testSecretHash),
+          ],
+          child: const AlIsraaSmartSwapApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Locked gate shows on-screen keypad with zero initial error and no real data
+      expect(find.byKey(const Key('access-pin-keypad')), findsOneWidget);
+      expect(find.textContaining('رمز الدخول غير صحيح'), findsNothing);
+      expect(find.textContaining('شيماء عاطف'), findsNothing);
+
+      // Wrong 4-digit PIN shows error and keeps gate locked
+      await _tapKeypadDigits(tester, '1111');
+      expect(find.textContaining('رمز الدخول غير صحيح'), findsOneWidget);
+
+      // Correct 4-digit PIN unlocks Official School Mode
+      await _tapKeypadDigits(tester, '7391');
+      expect(find.text('الرئيسية'), findsOneWidget);
+      expect(AccessNotifier.readSavedMode(prefs), AccessMode.school);
+
+      // Lock app back from Security sheet
+      await tester.tap(find.byKey(const Key('security-menu-button')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('lock-app-button')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('access-pin-keypad')), findsOneWidget);
+      expect(AccessNotifier.readSavedMode(prefs), AccessMode.locked);
+    },
+  );
+
+  testWidgets(
+    'First-time private device PIN setup hashes locally without hardcoded secrets',
     (WidgetTester tester) async {
       SharedPreferences.setMockInitialValues(<String, Object>{});
       final prefs = await SharedPreferences.getInstance();
@@ -135,36 +194,27 @@ void main() {
             sharedPreferencesProvider.overrideWithValue(prefs),
             officialSchoolDatasetProvider.overrideWithValue(dataset),
             initialAccessModeProvider.overrideWithValue(AccessMode.locked),
+            configuredPinHashProvider.overrideWithValue(''),
           ],
           child: const AlIsraaSmartSwapApp(),
         ),
       );
       await tester.pumpAndSettle();
 
-      // Locked gate is visible; real teacher data is not exposed
-      expect(find.byKey(const Key('access-pin-field')), findsOneWidget);
-      expect(find.textContaining('شيماء عاطف'), findsNothing);
+      // Prompts private first-time PIN setup
+      expect(find.text('إعداد رمز دخول خاص بك'), findsOneWidget);
 
-      // Wrong PIN shows error and keeps gate locked
-      await tester.enterText(find.byKey(const Key('access-pin-field')), '0000');
-      await tester.tap(find.byKey(const Key('unlock-school-button')));
-      await tester.pumpAndSettle();
-      expect(find.textContaining('رمز الدخول غير صحيح'), findsOneWidget);
+      // Choose 4825 -> prompts confirmation -> confirm 4825 -> unlocks
+      await _tapKeypadDigits(tester, '4825');
+      expect(find.text('تأكيد رمز الدخول الجديد'), findsOneWidget);
+      await _tapKeypadDigits(tester, '4825');
 
-      // Correct PIN in Arabic-Indic digits (٢٠٢٦) unlocks official school mode
-      await tester.enterText(find.byKey(const Key('access-pin-field')), '٢٠٢٦');
-      await tester.tap(find.byKey(const Key('unlock-school-button')));
-      await tester.pumpAndSettle();
       expect(find.text('الرئيسية'), findsOneWidget);
-      expect(AccessNotifier.readSavedMode(prefs), AccessMode.school);
-
-      // Open security settings sheet and lock the app again
-      await tester.tap(find.byKey(const Key('security-menu-button')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('lock-app-button')));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('access-pin-field')), findsOneWidget);
-      expect(AccessNotifier.readSavedMode(prefs), AccessMode.locked);
+      // Verify stored value is SHA-256 hash, never plaintext '4825'
+      final savedHash = prefs.getString('al_israa_pin_hash_v2');
+      expect(savedHash, isNotNull);
+      expect(savedHash, isNot('4825'));
+      expect(savedHash, AccessNotifier.hashPin('4825'));
     },
   );
 

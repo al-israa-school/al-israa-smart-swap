@@ -66,11 +66,19 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+      - name: Prepare hashed department PIN from encrypted secret (optional)
+        env:
+          SCHOOL_PIN: ${{ secrets.SCHOOL_PIN }}
+        run: |
+          HASH=$(python3 -c "import hashlib, os; p = os.environ.get('SCHOOL_PIN', '').strip(); print(hashlib.sha256(('al_israa_smart_swap_v2::' + p).encode()).hexdigest() if p else '')")
+          if [ -n "$HASH" ]; then echo "::add-mask::$HASH"; fi
+          echo "SCHOOL_PIN_HASH=$HASH" >> "$GITHUB_ENV"
+
       - name: Build Android Release APK
-        run: flutter build apk --release
+        run: flutter build apk --release --dart-define=SCHOOL_PIN_HASH=${{ env.SCHOOL_PIN_HASH }}
 
       - name: Build Android Play Store Bundle (.aab)
-        run: flutter build appbundle --release
+        run: flutter build appbundle --release --dart-define=SCHOOL_PIN_HASH=${{ env.SCHOOL_PIN_HASH }}
 
       - name: Stage release artifacts
         run: |
@@ -103,8 +111,16 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+      - name: Prepare hashed department PIN from encrypted secret (optional)
+        env:
+          SCHOOL_PIN: ${{ secrets.SCHOOL_PIN }}
+        run: |
+          HASH=$(python3 -c "import hashlib, os; p = os.environ.get('SCHOOL_PIN', '').strip(); print(hashlib.sha256(('al_israa_smart_swap_v2::' + p).encode()).hexdigest() if p else '')")
+          if [ -n "$HASH" ]; then echo "::add-mask::$HASH"; fi
+          echo "SCHOOL_PIN_HASH=$HASH" >> "$GITHUB_ENV"
+
       - name: Build unsigned iOS Release (.app)
-        run: flutter build ios --release --no-codesign
+        run: flutter build ios --release --no-codesign --dart-define=SCHOOL_PIN_HASH=${{ env.SCHOOL_PIN_HASH }}
 
       - name: Package installable unsigned .ipa (Sideloadly / AltStore)
         run: |
@@ -154,7 +170,7 @@ jobs:
             - **تطبيق iPhone الفوري (Safari ← Add to Home Screen):** https://mohamedeltokhy437.github.io/al-israa-smart-swap/
 
             ### أبرز المزايا:
-            - بوابة خصوصية برمز دخول القسم (**PIN** الافتراضي: `2026`) + **الوضع التجريبي الآمن (Demo Mode)**
+            - بوابة خصوصية بلوحة أرقام مدمجة (**PIN مشفّر بـ SHA-256**) + **الوضع التجريبي الآمن (Demo Mode)**
             - وضع نهاري وداكن (**Light & Dark Mode**) مع حفظ التفضيل تلقائياً
             - أيقونة رسمية وشاشة بداية بشعار **ثانوية الإسراء للبنات**
             - محرك ذكي بـ 4 أولويات يفهرس 97 معلمة (14 قسماً) في أقل من 1 مللي ثانية
@@ -185,8 +201,16 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+      - name: Prepare hashed department PIN from encrypted secret (optional)
+        env:
+          SCHOOL_PIN: ${{ secrets.SCHOOL_PIN }}
+        run: |
+          HASH=$(python3 -c "import hashlib, os; p = os.environ.get('SCHOOL_PIN', '').strip(); print(hashlib.sha256(('al_israa_smart_swap_v2::' + p).encode()).hexdigest() if p else '')")
+          if [ -n "$HASH" ]; then echo "::add-mask::$HASH"; fi
+          echo "SCHOOL_PIN_HASH=$HASH" >> "$GITHUB_ENV"
+
       - name: Build Web PWA for GitHub Pages
-        run: flutter build web --release --base-href "/${{ github.event.repository.name }}/"
+        run: flutter build web --release --base-href "/${{ github.event.repository.name }}/" --dart-define=SCHOOL_PIN_HASH=${{ env.SCHOOL_PIN_HASH }}
 
       - name: Upload GitHub Pages artifact
         uses: actions/upload-pages-artifact@v3

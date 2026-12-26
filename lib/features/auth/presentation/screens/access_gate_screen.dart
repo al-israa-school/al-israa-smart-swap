@@ -6,10 +6,12 @@ import '../../../../core/constants/app_constants.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/theme_provider.dart';
 import '../providers/access_provider.dart';
+import '../widgets/pin_keypad.dart';
 
 /// Privacy & access gate protecting school teachers' personal phone numbers
-/// and official timetables behind the department PIN while offering an instant
-/// anonymized Demo Mode for previews and App Store / Google Play review.
+/// and official timetables behind a SHA-256 hashed PIN with an iPhone-native
+/// on-screen numeric keypad (100% reliable in Safari Add-to-Home-Screen PWA)
+/// plus an instant anonymized Demo Mode.
 class AccessGateScreen extends ConsumerStatefulWidget {
   const AccessGateScreen({super.key});
 
@@ -18,36 +20,71 @@ class AccessGateScreen extends ConsumerStatefulWidget {
 }
 
 class _AccessGateScreenState extends ConsumerState<AccessGateScreen> {
-  final TextEditingController _pinController = TextEditingController();
-  bool _obscurePin = true;
+  String _pinInput = '';
+  String? _firstSetupPin;
   bool _submitting = false;
   String? _errorText;
 
-  @override
-  void dispose() {
-    _pinController.dispose();
-    super.dispose();
-  }
-
-  Future<void> _submitPin() async {
+  Future<void> _onPinCompleted(String completedPin) async {
     if (_submitting) return;
+    final access = ref.read(accessProvider);
+
+    if (access.needsInitialSetup) {
+      // Two-step private PIN setup on first launch (never stored in plaintext)
+      if (_firstSetupPin == null) {
+        setState(() {
+          _firstSetupPin = completedPin;
+          _pinInput = '';
+          _errorText = null;
+        });
+        return;
+      }
+
+      if (completedPin != _firstSetupPin) {
+        setState(() {
+          _firstSetupPin = null;
+          _pinInput = '';
+          _errorText = 'الرمزان غير متطابقين. أعيدي اختيار رمز من 4 أرقام.';
+        });
+        return;
+      }
+
+      setState(() {
+        _submitting = true;
+        _errorText = null;
+      });
+      await ref.read(accessProvider.notifier).setupInitialPin(completedPin);
+      if (mounted) {
+        setState(() {
+          _submitting = false;
+          _pinInput = '';
+          _firstSetupPin = null;
+        });
+      }
+      return;
+    }
+
+    // Standard SHA-256 PIN unlock
     setState(() {
       _submitting = true;
       _errorText = null;
     });
-
     final ok = await ref
         .read(accessProvider.notifier)
-        .unlockWithPin(_pinController.text);
+        .unlockWithPin(completedPin);
 
     if (!mounted) return;
     if (!ok) {
       setState(() {
         _submitting = false;
-        _errorText = 'رمز الدخول غير صحيح. تأكدي من رمز قسم الكيمياء والفيزياء.';
+        _pinInput = '';
+        _errorText = 'رمز الدخول غير صحيح. أعيدي المحاولة.';
       });
     } else {
-      setState(() => _submitting = false);
+      setState(() {
+        _submitting = false;
+        _pinInput = '';
+      });
     }
   }
 
@@ -55,6 +92,25 @@ class _AccessGateScreenState extends ConsumerState<AccessGateScreen> {
   Widget build(BuildContext context) {
     final p = context.palette;
     final isDark = ref.watch(themeModeProvider) == ThemeMode.dark;
+    final access = ref.watch(accessProvider);
+    final isSetupConfirm = access.needsInitialSetup && _firstSetupPin != null;
+
+    final String headingText;
+    final String subtitleText;
+    if (access.needsInitialSetup) {
+      if (isSetupConfirm) {
+        headingText = 'تأكيد رمز الدخول الجديد';
+        subtitleText = 'أعيدي إدخال الـ $kPinLength أرقام لتأكيد الحفظ على جهازك.';
+      } else {
+        headingText = 'إعداد رمز دخول خاص بك';
+        subtitleText =
+            'اختاري رمزاً سرياً من $kPinLength أرقام لحماية بيانات المعلمات على جهازك (يُحفظ مشفّراً محلياً فقط).';
+      }
+    } else {
+      headingText = 'دخول منسوبات القسم';
+      subtitleText =
+          'أدخلي رمز دخول القسم المكون من $kPinLength أرقام للوصول إلى الجداول والدليل الرسمي.';
+    }
 
     return Scaffold(
       body: Container(
@@ -63,7 +119,7 @@ class _AccessGateScreenState extends ConsumerState<AccessGateScreen> {
           child: Column(
             children: <Widget>[
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: <Widget>[
@@ -105,7 +161,7 @@ class _AccessGateScreenState extends ConsumerState<AccessGateScreen> {
                           onTap: () =>
                               ref.read(themeModeProvider.notifier).toggle(),
                           child: Padding(
-                            padding: const EdgeInsets.all(8.5),
+                            padding: const EdgeInsets.all(8),
                             child: Icon(
                               isDark
                                   ? Icons.light_mode_rounded
@@ -124,30 +180,30 @@ class _AccessGateScreenState extends ConsumerState<AccessGateScreen> {
                 child: Center(
                   child: SingleChildScrollView(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 20,
-                      vertical: 10,
+                      horizontal: 18,
+                      vertical: 8,
                     ),
                     child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 440),
+                      constraints: const BoxConstraints(maxWidth: 420),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: <Widget>[
                           Container(
-                            width: 78,
-                            height: 78,
+                            width: 66,
+                            height: 66,
                             padding: const EdgeInsets.all(3),
                             decoration: BoxDecoration(
                               color: Colors.white,
                               shape: BoxShape.circle,
                               border: Border.all(
                                 color: AppColors.gold400,
-                                width: 3,
+                                width: 2.5,
                               ),
                               boxShadow: const <BoxShadow>[
                                 BoxShadow(
                                   color: Color(0x44000000),
-                                  blurRadius: 20,
-                                  offset: Offset(0, 8),
+                                  blurRadius: 16,
+                                  offset: Offset(0, 6),
                                 ),
                               ],
                             ),
@@ -158,31 +214,31 @@ class _AccessGateScreenState extends ConsumerState<AccessGateScreen> {
                               ),
                             ),
                           ),
-                          const SizedBox(height: 10),
+                          const SizedBox(height: 8),
                           const Text(
                             AppConstants.appTitle,
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               color: Colors.white,
-                              fontSize: 19,
+                              fontSize: 18,
                               fontWeight: FontWeight.w800,
                             ),
                           ),
-                          const SizedBox(height: 3),
+                          const SizedBox(height: 2),
                           const Text(
                             '${AppConstants.departmentName} • ${AppConstants.schoolName}',
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               color: AppColors.teal100,
-                              fontSize: 12.5,
+                              fontSize: 12,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
-                          const SizedBox(height: 14),
+                          const SizedBox(height: 12),
 
-                          // School PIN Access Card
+                          // PIN Access Card with built-in iPhone-style Keypad
                           Container(
-                            padding: const EdgeInsets.all(16),
+                            padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
                             decoration: BoxDecoration(
                               color: p.cardBg,
                               borderRadius: BorderRadius.circular(20),
@@ -198,63 +254,65 @@ class _AccessGateScreenState extends ConsumerState<AccessGateScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: <Widget>[
-                                Text(
-                                  'دخول منسوبات القسم',
-                                  style: TextStyle(
-                                    color: p.titleText,
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w800,
-                                  ),
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: <Widget>[
+                                    if (isSetupConfirm)
+                                      IconButton(
+                                        tooltip: 'تغيير الرمز المختار',
+                                        onPressed: () => setState(() {
+                                          _firstSetupPin = null;
+                                          _pinInput = '';
+                                          _errorText = null;
+                                        }),
+                                        icon: const Icon(
+                                          Icons.arrow_back_rounded,
+                                          size: 20,
+                                        ),
+                                      ),
+                                    Expanded(
+                                      child: Text(
+                                        headingText,
+                                        textAlign: TextAlign.center,
+                                        style: TextStyle(
+                                          color: p.titleText,
+                                          fontSize: 15.5,
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
                                 ),
                                 const SizedBox(height: 4),
                                 Text(
-                                  'أدخلي رمز دخول القسم للوصول إلى الجداول الرسمية ودليل المعلمات (تُحفظ البيانات محلياً على جهازك فقط).',
+                                  subtitleText,
+                                  textAlign: TextAlign.center,
                                   style: TextStyle(
                                     color: p.mutedText,
-                                    fontSize: 12.5,
-                                    height: 1.5,
+                                    fontSize: 12,
+                                    height: 1.4,
                                   ),
                                 ),
                                 const SizedBox(height: 14),
-                                TextField(
-                                  key: const Key('access-pin-field'),
-                                  controller: _pinController,
-                                  obscureText: _obscurePin,
-                                  keyboardType: TextInputType.number,
-                                  textInputAction: TextInputAction.done,
-                                  onSubmitted: (_) => _submitPin(),
-                                  onChanged: (_) {
-                                    if (_errorText != null) {
-                                      setState(() => _errorText = null);
+                                PinKeypad(
+                                  key: const Key('access-pin-keypad'),
+                                  value: _pinInput,
+                                  hasError: _errorText != null,
+                                  compact: true,
+                                  onChanged: (next) => setState(() {
+                                    _pinInput = next;
+                                    if (_errorText != null && next.isNotEmpty) {
+                                      _errorText = null;
                                     }
-                                  },
-                                  decoration: InputDecoration(
-                                    labelText: 'رمز الدخول (PIN)',
-                                    hintText: 'أدخلي الرمز المكون من 4 أرقام',
-                                    prefixIcon: const Icon(
-                                      Icons.lock_outline_rounded,
-                                    ),
-                                    suffixIcon: IconButton(
-                                      tooltip: _obscurePin
-                                          ? 'إظهار الرمز'
-                                          : 'إخفاء الرمز',
-                                      onPressed: () => setState(
-                                        () => _obscurePin = !_obscurePin,
-                                      ),
-                                      icon: Icon(
-                                        _obscurePin
-                                            ? Icons.visibility_outlined
-                                            : Icons.visibility_off_outlined,
-                                      ),
-                                    ),
-                                  ),
+                                  }),
+                                  onCompleted: _onPinCompleted,
                                 ),
                                 if (_errorText != null) ...<Widget>[
                                   const SizedBox(height: 10),
                                   Container(
                                     padding: const EdgeInsets.symmetric(
                                       horizontal: 12,
-                                      vertical: 8,
+                                      vertical: 7,
                                     ),
                                     decoration: BoxDecoration(
                                       color: p.roseSoftBg,
@@ -263,6 +321,7 @@ class _AccessGateScreenState extends ConsumerState<AccessGateScreen> {
                                     ),
                                     child: Text(
                                       _errorText!,
+                                      textAlign: TextAlign.center,
                                       style: TextStyle(
                                         color: p.roseText,
                                         fontSize: 12,
@@ -271,14 +330,7 @@ class _AccessGateScreenState extends ConsumerState<AccessGateScreen> {
                                     ),
                                   ),
                                 ],
-                                const SizedBox(height: 14),
-                                FilledButton.icon(
-                                  key: const Key('unlock-school-button'),
-                                  onPressed: _submitting ? null : _submitPin,
-                                  icon: const Icon(Icons.login_rounded),
-                                  label: const Text('دخول المنظومة الرسمية'),
-                                ),
-                                const SizedBox(height: 14),
+                                const SizedBox(height: 12),
                                 Row(
                                   children: <Widget>[
                                     Expanded(
@@ -292,7 +344,7 @@ class _AccessGateScreenState extends ConsumerState<AccessGateScreen> {
                                         'أو للمعاينة بدون رمز',
                                         style: TextStyle(
                                           color: p.mutedText,
-                                          fontSize: 11.5,
+                                          fontSize: 11,
                                           fontWeight: FontWeight.w700,
                                         ),
                                       ),
@@ -302,7 +354,7 @@ class _AccessGateScreenState extends ConsumerState<AccessGateScreen> {
                                     ),
                                   ],
                                 ),
-                                const SizedBox(height: 12),
+                                const SizedBox(height: 10),
                                 OutlinedButton.icon(
                                   key: const Key('enter-demo-button'),
                                   onPressed: () => ref
@@ -313,25 +365,16 @@ class _AccessGateScreenState extends ConsumerState<AccessGateScreen> {
                                     'الوضع التجريبي (بيانات افتراضية)',
                                   ),
                                 ),
-                                const SizedBox(height: 6),
-                                Text(
-                                  'يعرض نفس المحرك الذكي والطباعة بأسماء وأرقام افتراضية لحماية خصوصية المعلمات.',
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                    color: p.mutedText,
-                                    fontSize: 11,
-                                  ),
-                                ),
                               ],
                             ),
                           ),
-                          const SizedBox(height: 14),
+                          const SizedBox(height: 10),
                           const Text(
                             '${AppConstants.motto} • ${AppConstants.district}',
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               color: AppColors.gold200,
-                              fontSize: 11.5,
+                              fontSize: 11,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
