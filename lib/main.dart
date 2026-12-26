@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app.dart';
 import 'core/theme/theme_provider.dart';
+import 'features/auth/presentation/providers/access_provider.dart';
 import 'features/schedules/data/repositories/local_schedule_repository.dart';
 import 'features/schedules/presentation/providers/schedule_providers.dart';
 import 'features/substitution_engine/data/repositories/local_substitution_repository.dart';
@@ -33,15 +34,17 @@ Future<void> main() async {
   final substitutionRepo = LocalSubstitutionRepository(prefs);
   final savedRecords = await substitutionRepo.loadAll();
   final savedThemeMode = ThemeModeNotifier.readSaved(prefs);
+  final savedAccessMode = AccessNotifier.readSavedMode(prefs);
 
   runApp(
     ProviderScope(
       overrides: <Override>[
         sharedPreferencesProvider.overrideWithValue(prefs),
         scheduleRepositoryProvider.overrideWithValue(scheduleRepo),
-        schoolDatasetProvider.overrideWithValue(dataset),
+        officialSchoolDatasetProvider.overrideWithValue(dataset),
         initialRecordsProvider.overrideWithValue(savedRecords),
         initialThemeModeProvider.overrideWithValue(savedThemeMode),
+        initialAccessModeProvider.overrideWithValue(savedAccessMode),
       ],
       child: const AlIsraaSmartSwapApp(),
     ),

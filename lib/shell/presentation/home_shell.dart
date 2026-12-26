@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_header.dart';
+import '../../features/auth/presentation/providers/access_provider.dart';
 import '../../features/dashboard/presentation/screens/dashboard_screen.dart';
 import '../../features/directory/presentation/screens/directory_screen.dart';
 import '../../features/official_form/presentation/screens/official_form_screen.dart';
@@ -30,11 +31,13 @@ class HomeShell extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final activeIndex = ref.watch(activeTabIndexProvider);
     final pendingCount = ref.watch(pendingCompensationsCountProvider);
+    final isDemoMode = ref.watch(accessProvider.select((s) => s.isDemoMode));
 
     return Scaffold(
       body: Column(
         children: <Widget>[
           const AppBrandHeader(),
+          if (isDemoMode) const _DemoModeBanner(),
           Expanded(
             child: IndexedStack(index: activeIndex, children: _pages),
           ),
@@ -89,6 +92,62 @@ class HomeShell extends ConsumerWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _DemoModeBanner extends ConsumerWidget {
+  const _DemoModeBanner();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final p = context.palette;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+      decoration: BoxDecoration(
+        color: p.amberSoftBg,
+        border: Border(bottom: BorderSide(color: p.amberBorder)),
+      ),
+      child: Row(
+        children: <Widget>[
+          Icon(Icons.science_rounded, size: 16, color: p.amberText),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              'وضع المعاينة التجريبي — الأسماء والأرقام افتراضية لحماية الخصوصية',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: p.amberText,
+                fontSize: 11.5,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          InkWell(
+            key: const Key('demo-banner-login-button'),
+            borderRadius: BorderRadius.circular(999),
+            onTap: () => ref.read(accessProvider.notifier).lock(),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: AppColors.gold600,
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: const Text(
+                'دخول القسم',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

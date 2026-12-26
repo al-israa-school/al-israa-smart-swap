@@ -3,8 +3,11 @@ import 'dart:io';
 
 import 'package:al_israa_smart_swap/app.dart';
 import 'package:al_israa_smart_swap/core/theme/theme_provider.dart';
+import 'package:al_israa_smart_swap/features/auth/domain/services/demo_dataset_builder.dart';
+import 'package:al_israa_smart_swap/features/auth/presentation/providers/access_provider.dart';
 import 'package:al_israa_smart_swap/features/official_form/data/pdf/official_form_pdf_service.dart';
 import 'package:al_israa_smart_swap/features/schedules/data/models/schedule_dto.dart';
+import 'package:al_israa_smart_swap/features/schedules/domain/entities/school_dataset.dart';
 import 'package:al_israa_smart_swap/features/schedules/presentation/providers/schedule_providers.dart';
 import 'package:al_israa_smart_swap/features/substitution_engine/domain/entities/engine_models.dart';
 import 'package:al_israa_smart_swap/features/substitution_engine/domain/entities/substitution_record.dart';
@@ -14,24 +17,29 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+SchoolDataset _loadOfficialDataset() {
+  final jsonText = File(
+    'assets/data/school_schedules.json',
+  ).readAsStringSync();
+  return ScheduleDatasetParser.parse(
+    jsonDecode(jsonText) as Map<String, Object?>,
+  );
+}
+
 void main() {
   testWidgets('App boots in Arabic RTL and switches smoothly across all 6 tabs', (
     WidgetTester tester,
   ) async {
     SharedPreferences.setMockInitialValues(<String, Object>{});
     final prefs = await SharedPreferences.getInstance();
-    final jsonText = File(
-      'assets/data/school_schedules.json',
-    ).readAsStringSync();
-    final dataset = ScheduleDatasetParser.parse(
-      jsonDecode(jsonText) as Map<String, Object?>,
-    );
+    final dataset = _loadOfficialDataset();
 
     await tester.pumpWidget(
       ProviderScope(
         overrides: <Override>[
           sharedPreferencesProvider.overrideWithValue(prefs),
-          schoolDatasetProvider.overrideWithValue(dataset),
+          officialSchoolDatasetProvider.overrideWithValue(dataset),
+          initialAccessModeProvider.overrideWithValue(AccessMode.school),
         ],
         child: const AlIsraaSmartSwapApp(),
       ),
@@ -64,18 +72,14 @@ void main() {
     (WidgetTester tester) async {
       SharedPreferences.setMockInitialValues(<String, Object>{});
       final prefs = await SharedPreferences.getInstance();
-      final jsonText = File(
-        'assets/data/school_schedules.json',
-      ).readAsStringSync();
-      final dataset = ScheduleDatasetParser.parse(
-        jsonDecode(jsonText) as Map<String, Object?>,
-      );
+      final dataset = _loadOfficialDataset();
 
       await tester.pumpWidget(
         ProviderScope(
           overrides: <Override>[
             sharedPreferencesProvider.overrideWithValue(prefs),
-            schoolDatasetProvider.overrideWithValue(dataset),
+            officialSchoolDatasetProvider.overrideWithValue(dataset),
+            initialAccessModeProvider.overrideWithValue(AccessMode.school),
             initialThemeModeProvider.overrideWithValue(
               ThemeModeNotifier.readSaved(prefs),
             ),
@@ -115,6 +119,98 @@ void main() {
       await tester.tap(find.byKey(const Key('theme-toggle-button')));
       await tester.pumpAndSettle();
       expect(ThemeModeNotifier.readSaved(prefs), ThemeMode.light);
+    },
+  );
+
+  testWidgets(
+    'Access Gate protects real data, rejects wrong PIN, accepts Arabic digits, and locks back',
+    (WidgetTester tester) async {
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      final prefs = await SharedPreferences.getInstance();
+      final dataset = _loadOfficialDataset();
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: <Override>[
+            sharedPreferencesProvider.overrideWithValue(prefs),
+            officialSchoolDatasetProvider.overrideWithValue(dataset),
+            initialAccessModeProvider.overrideWithValue(AccessMode.locked),
+          ],
+          child: const AlIsraaSmartSwapApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Locked gate is visible; real teacher data is not exposed
+      expect(find.byKey(const Key('access-pin-field')), findsOneWidget);
+      expect(find.textContaining('شيماء عاطف'), findsNothing);
+
+      // Wrong PIN shows error and keeps gate locked
+      await tester.enterText(find.byKey(const Key('access-pin-field')), '0000');
+      await tester.tap(find.byKey(const Key('unlock-school-button')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('رمز الدخول غير صحيح'), findsOneWidget);
+
+      // Correct PIN in Arabic-Indic digits (٢٠٢٦) unlocks official school mode
+      await tester.enterText(find.byKey(const Key('access-pin-field')), '٢٠٢٦');
+      await tester.tap(find.byKey(const Key('unlock-school-button')));
+      await tester.pumpAndSettle();
+      expect(find.text('الرئيسية'), findsOneWidget);
+      expect(AccessNotifier.readSavedMode(prefs), AccessMode.school);
+
+      // Open security settings sheet and lock the app again
+      await tester.tap(find.byKey(const Key('security-menu-button')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('lock-app-button')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('access-pin-field')), findsOneWidget);
+      expect(AccessNotifier.readSavedMode(prefs), AccessMode.locked);
+    },
+  );
+
+  testWidgets(
+    'Demo Mode anonymizes every teacher name & phone while keeping full functionality',
+    (WidgetTester tester) async {
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      final prefs = await SharedPreferences.getInstance();
+      final official = _loadOfficialDataset();
+      final demo = DemoDatasetBuilder.buildFrom(official);
+
+      // Verify dataset anonymization invariants
+      expect(DemoDatasetBuilder.isDemoDataset(demo), isTrue);
+      expect(demo.teachers.length, official.teachers.length);
+      expect(demo.chemPhysWeeklyLoad, official.chemPhysWeeklyLoad);
+      for (var i = 0; i < official.teachers.length; i++) {
+        expect(demo.teachers[i].name, isNot(official.teachers[i].name));
+        if (official.teachers[i].phone != null) {
+          expect(demo.teachers[i].phone, isNot(official.teachers[i].phone));
+        }
+      }
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: <Override>[
+            sharedPreferencesProvider.overrideWithValue(prefs),
+            officialSchoolDatasetProvider.overrideWithValue(official),
+            initialAccessModeProvider.overrideWithValue(AccessMode.locked),
+          ],
+          child: const AlIsraaSmartSwapApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Enter Demo Mode from the lock screen
+      final demoBtn = find.byKey(const Key('enter-demo-button'));
+      await tester.ensureVisible(demoBtn);
+      await tester.tap(demoBtn);
+      await tester.pumpAndSettle();
+
+      // Demo banner is displayed and Directory shows anonymized placeholders
+      expect(find.byKey(const Key('demo-banner-login-button')), findsOneWidget);
+      await tester.tap(find.text('الدليل'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('شيماء عاطف'), findsNothing);
+      expect(find.textContaining('معلمة فيزياء'), findsWidgets);
     },
   );
 

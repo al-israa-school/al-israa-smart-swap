@@ -5,16 +5,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/constants/app_constants.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_provider.dart';
+import 'features/auth/presentation/providers/access_provider.dart';
+import 'features/auth/presentation/screens/access_gate_screen.dart';
 import 'shell/presentation/home_shell.dart';
 
-/// Root Flutter widget configured for full Arabic RTL localization
-/// and persistent Light/Dark themes across both iOS and Android.
+/// Root Flutter widget configured for full Arabic RTL localization,
+/// persistent Light/Dark themes, and privacy access gating across iOS & Android.
 class AlIsraaSmartSwapApp extends ConsumerWidget {
   const AlIsraaSmartSwapApp({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final themeMode = ref.watch(themeModeProvider);
+    final isLocked = ref.watch(accessProvider.select((s) => s.isLocked));
 
     return MaterialApp(
       title: AppConstants.appTitle,
@@ -29,9 +32,14 @@ class AlIsraaSmartSwapApp extends ConsumerWidget {
       theme: AppTheme.buildLightTheme(),
       darkTheme: AppTheme.buildDarkTheme(),
       themeMode: themeMode,
-      home: const Directionality(
+      home: Directionality(
         textDirection: TextDirection.rtl,
-        child: HomeShell(),
+        child: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 240),
+          child: isLocked
+              ? const AccessGateScreen(key: ValueKey<String>('access-gate'))
+              : const HomeShell(key: ValueKey<String>('home-shell')),
+        ),
       ),
     );
   }

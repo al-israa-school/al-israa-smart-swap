@@ -46,3 +46,10 @@ app.*.map.json
 
 # Local built release binaries (published automatically via GitHub Releases)
 /release/
+
+# Android & iOS production signing secrets (never commit!)
+android/key.properties
+*.jks
+*.keystore
+*.p12
+*.mobileprovision

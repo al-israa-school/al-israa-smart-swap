@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../features/auth/presentation/providers/access_provider.dart';
+import '../../features/auth/presentation/widgets/security_settings_sheet.dart';
 import '../constants/app_colors.dart';
 import '../constants/app_constants.dart';
 import '../theme/app_theme.dart';
@@ -15,6 +17,7 @@ class AppBrandHeader extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final palette = context.palette;
     final isDark = ref.watch(themeModeProvider) == ThemeMode.dark;
+    final isDemo = ref.watch(accessProvider.select((s) => s.isDemoMode));
 
     return Container(
       decoration: BoxDecoration(
@@ -118,6 +121,41 @@ class AppBrandHeader extends ConsumerWidget {
                           color: isDark ? AppColors.gold200 : Colors.white,
                           size: 20,
                         ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 6),
+              Tooltip(
+                message: isDemo ? 'الوضع التجريبي — دخول القسم' : 'الأمان وقفل التطبيق',
+                child: Material(
+                  color: Colors.white.withValues(alpha: 0.14),
+                  shape: CircleBorder(
+                    side: BorderSide(
+                      color: AppColors.gold400.withValues(alpha: 0.6),
+                    ),
+                  ),
+                  child: InkWell(
+                    key: const Key('security-menu-button'),
+                    customBorder: const CircleBorder(),
+                    onTap: () => showModalBottomSheet<void>(
+                      context: context,
+                      isScrollControlled: true,
+                      backgroundColor: Colors.transparent,
+                      builder: (_) => const Directionality(
+                        textDirection: TextDirection.rtl,
+                        child: SecuritySettingsSheet(),
+                      ),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(8.5),
+                      child: Icon(
+                        isDemo
+                            ? Icons.science_rounded
+                            : Icons.lock_outline_rounded,
+                        color: isDemo ? AppColors.gold200 : Colors.white,
+                        size: 20,
                       ),
                     ),
                   ),

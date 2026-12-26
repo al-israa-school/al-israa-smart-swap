@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/app_constants.dart';
+import '../../../auth/domain/services/demo_dataset_builder.dart';
+import '../../../auth/presentation/providers/access_provider.dart';
 import '../../data/repositories/local_schedule_repository.dart';
 import '../../domain/entities/school_dataset.dart';
 import '../../domain/repositories/schedule_repository.dart';
@@ -9,12 +11,27 @@ final scheduleRepositoryProvider = Provider<ScheduleRepository>((ref) {
   return LocalScheduleRepository();
 });
 
-/// Preloaded at bootstrap in `main.dart` so all screens read the 97-teacher
-/// indexed dataset synchronously with zero loading spinners between tabs.
-final schoolDatasetProvider = Provider<SchoolDataset>((ref) {
+/// Preloaded at bootstrap in `main.dart` with the official 97-teacher timetable.
+final officialSchoolDatasetProvider = Provider<SchoolDataset>((ref) {
   throw UnimplementedError(
-    'schoolDatasetProvider must be overridden at app startup',
+    'officialSchoolDatasetProvider must be overridden at app startup',
   );
+});
+
+/// Anonymized dataset derived on demand for Demo Mode and public store reviews.
+final demoSchoolDatasetProvider = Provider<SchoolDataset>((ref) {
+  final official = ref.watch(officialSchoolDatasetProvider);
+  return DemoDatasetBuilder.buildFrom(official);
+});
+
+/// Active dataset consumed by all 6 screens: automatically serves anonymized
+/// demo data when in [AccessMode.demo] and official data when unlocked.
+final schoolDatasetProvider = Provider<SchoolDataset>((ref) {
+  final isDemo = ref.watch(accessProvider.select((s) => s.isDemoMode));
+  if (isDemo) {
+    return ref.watch(demoSchoolDatasetProvider);
+  }
+  return ref.watch(officialSchoolDatasetProvider);
 });
 
 /// UI state for the 14-department School Schedules tab.
