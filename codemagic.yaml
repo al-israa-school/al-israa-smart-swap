@@ -1,0 +1,36 @@
+workflows:
+  ios-unsigned-ipa:
+    name: iPhone Unsigned IPA (Sideloadly / AltStore)
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    environment:
+      flutter: stable
+      xcode: latest
+      cocoapods: default
+    scripts:
+      - name: Get Flutter packages
+        script: flutter pub get
+      - name: Build iOS release without codesign
+        script: flutter build ios --release --no-codesign
+      - name: Package Payload into .ipa
+        script: |
+          mkdir -p build/ios/ipa/Payload
+          cp -r build/ios/iphoneos/Runner.app build/ios/ipa/Payload/
+          cd build/ios/ipa
+          zip -r -y al_israa_smart_swap_ios_unsigned.ipa Payload
+    artifacts:
+      - build/ios/ipa/al_israa_smart_swap_ios_unsigned.ipa
+
+  android-release-apk:
+    name: Android Release APK
+    max_build_duration: 60
+    instance_type: linux_x2
+    environment:
+      flutter: stable
+    scripts:
+      - name: Get Flutter packages
+        script: flutter pub get
+      - name: Build Android APK
+        script: flutter build apk --release
+    artifacts:
+      - build/app/outputs/flutter-apk/app-release.apk

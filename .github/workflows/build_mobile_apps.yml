@@ -1,0 +1,193 @@
+name: Release Android (.apk/.aab), iPhone (.ipa) & Web PWA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+    tags: [ 'v*' ]
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: build-and-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  quality:
+    name: Analyze & Test (Light/Dark + Engine + PDF)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Run static analysis
+        run: flutter analyze
+
+      - name: Run unit & widget tests
+        run: flutter test -r expanded
+
+  build-android:
+    name: Build Android (.apk & .aab)
+    needs: quality
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build Android Release APK
+        run: flutter build apk --release
+
+      - name: Build Android Play Store Bundle (.aab)
+        run: flutter build appbundle --release
+
+      - name: Stage release artifacts
+        run: |
+          mkdir -p dist/android
+          cp build/app/outputs/flutter-apk/app-release.apk dist/android/al_israa_smart_swap_android.apk
+          cp build/app/outputs/bundle/release/app-release.aab dist/android/al_israa_smart_swap_android.aab
+
+      - name: Upload Android artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-release
+          path: dist/android/*
+          if-no-files-found: error
+
+  build-ios:
+    name: Build iPhone (.ipa) on macOS
+    needs: quality
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build unsigned iOS Release (.app)
+        run: flutter build ios --release --no-codesign
+
+      - name: Package installable unsigned .ipa (Sideloadly / AltStore)
+        run: |
+          mkdir -p dist/ios/Payload
+          cp -r build/ios/iphoneos/Runner.app dist/ios/Payload/
+          cd dist/ios
+          zip -r -y al_israa_smart_swap_ios_unsigned.ipa Payload
+
+      - name: Upload iPhone .ipa artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-release
+          path: dist/ios/al_israa_smart_swap_ios_unsigned.ipa
+          if-no-files-found: error
+
+  publish-release:
+    name: Publish GitHub Release (APK + AAB + IPA)
+    needs: [ build-android, build-ios ]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download Android release artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: android-release
+          path: release-files
+
+      - name: Download iPhone .ipa artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: ios-release
+          path: release-files
+
+      - name: Publish Release with Android & iPhone binaries
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'v1.0.0' }}
+          name: "Al-Israa Smart Swap — Release (Android & iPhone)"
+          generate_release_notes: false
+          body: |
+            ## منظومة التبديل الذكي والاحتياط — ثانوية الإسراء للبنات (قسم الكيمياء والفيزياء)
+
+            ### ملفات التثبيت الجاهزة (Android & iPhone):
+            - **Android (تثبيت مباشر):** `al_israa_smart_swap_android.apk`
+            - **Android (Google Play Store):** `al_israa_smart_swap_android.aab`
+            - **iPhone / iOS (تثبيت عبر Sideloadly أو AltStore):** `al_israa_smart_swap_ios_unsigned.ipa`
+
+            ### أبرز المزايا:
+            - وضع نهاري وداكن (**Light & Dark Mode**) مع حفظ التفضيل تلقائياً
+            - أيقونة رسمية وشاشة بداية بشعار **ثانوية الإسراء للبنات**
+            - محرك ذكي بـ 4 أولويات يفهرس 97 معلمة (14 قسماً) في أقل من 1 مللي ثانية
+            - طباعة وتصدير النموذج الرسمي المزدوج **A4 PDF** بخط Cairo العربي يعمل بدون إنترنت
+          files: |
+            release-files/al_israa_smart_swap_android.apk
+            release-files/al_israa_smart_swap_android.aab
+            release-files/al_israa_smart_swap_ios_unsigned.ipa
+
+  build-web-pwa:
+    name: Build iPhone & Web PWA
+    needs: quality
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build Web PWA for GitHub Pages
+        run: flutter build web --release --base-href "/${{ github.event.repository.name }}/"
+
+      - name: Upload GitHub Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/web
+
+  deploy-pages:
+    name: Deploy Live App to GitHub Pages
+    needs: build-web-pwa
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
