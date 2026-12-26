@@ -15,9 +15,12 @@ concurrency:
   group: build-and-release-${{ github.ref }}
   cancel-in-progress: false
 
+env:
+  FLUTTER_VERSION: '3.44.6'
+
 jobs:
   quality:
-    name: Analyze & Test (Light/Dark + Engine + PDF)
+    name: Analyze & Test (Light/Dark + Auth + Engine + PDF)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -26,6 +29,7 @@ jobs:
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
 
@@ -55,6 +59,7 @@ jobs:
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
 
@@ -91,6 +96,7 @@ jobs:
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
 
@@ -136,6 +142,7 @@ jobs:
         with:
           tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'v1.0.0' }}
           name: "Al-Israa Smart Swap — Release (Android & iPhone)"
+          make_latest: true
           generate_release_notes: false
           body: |
             ## منظومة التبديل الذكي والاحتياط — ثانوية الإسراء للبنات (قسم الكيمياء والفيزياء)
@@ -144,8 +151,10 @@ jobs:
             - **Android (تثبيت مباشر):** `al_israa_smart_swap_android.apk`
             - **Android (Google Play Store):** `al_israa_smart_swap_android.aab`
             - **iPhone / iOS (تثبيت عبر Sideloadly أو AltStore):** `al_israa_smart_swap_ios_unsigned.ipa`
+            - **تطبيق iPhone الفوري (Safari ← Add to Home Screen):** https://mohamedeltokhy437.github.io/al-israa-smart-swap/
 
             ### أبرز المزايا:
+            - بوابة خصوصية برمز دخول القسم (**PIN** الافتراضي: `2026`) + **الوضع التجريبي الآمن (Demo Mode)**
             - وضع نهاري وداكن (**Light & Dark Mode**) مع حفظ التفضيل تلقائياً
             - أيقونة رسمية وشاشة بداية بشعار **ثانوية الإسراء للبنات**
             - محرك ذكي بـ 4 أولويات يفهرس 97 معلمة (14 قسماً) في أقل من 1 مللي ثانية
@@ -166,8 +175,12 @@ jobs:
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
 
       - name: Install dependencies
         run: flutter pub get
