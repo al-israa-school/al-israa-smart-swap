@@ -167,7 +167,7 @@ jobs:
             - **Android (تثبيت مباشر):** `al_israa_smart_swap_android.apk`
             - **Android (Google Play Store):** `al_israa_smart_swap_android.aab`
             - **iPhone / iOS (تثبيت عبر Sideloadly أو AltStore):** `al_israa_smart_swap_ios_unsigned.ipa`
-            - **تطبيق iPhone الفوري (Safari ← Add to Home Screen):** https://mohamedeltokhy437.github.io/al-israa-smart-swap/
+            - **تطبيق iPhone الفوري (Safari ← Add to Home Screen):** راجع رابط GitHub Pages في الصفحة الرئيسية للمستودع
 
             ### أبرز المزايا:
             - بوابة خصوصية بلوحة أرقام مدمجة (**PIN مشفّر بـ SHA-256**) + **الوضع التجريبي الآمن (Demo Mode)**
@@ -209,8 +209,18 @@ jobs:
           if [ -n "$HASH" ]; then echo "::add-mask::$HASH"; fi
           echo "SCHOOL_PIN_HASH=$HASH" >> "$GITHUB_ENV"
 
+      - name: Compute smart base-href (supports both org.github.io root and project subpath)
+        run: |
+          OWNER_LOWER=$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')
+          REPO_LOWER=$(echo "${{ github.event.repository.name }}" | tr '[:upper:]' '[:lower:]')
+          if [ "$REPO_LOWER" = "${OWNER_LOWER}.github.io" ]; then
+            echo "WEB_BASE_HREF=/" >> "$GITHUB_ENV"
+          else
+            echo "WEB_BASE_HREF=/${{ github.event.repository.name }}/" >> "$GITHUB_ENV"
+          fi
+
       - name: Build Web PWA for GitHub Pages
-        run: flutter build web --release --no-web-resources-cdn --base-href "/${{ github.event.repository.name }}/" --dart-define=SCHOOL_PIN_HASH=${{ env.SCHOOL_PIN_HASH }}
+        run: flutter build web --release --no-web-resources-cdn --base-href "${{ env.WEB_BASE_HREF }}" --dart-define=SCHOOL_PIN_HASH=${{ env.SCHOOL_PIN_HASH }}
 
       - name: Upload GitHub Pages artifact
         uses: actions/upload-pages-artifact@v3

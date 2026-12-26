@@ -37,7 +37,7 @@
   1. حمّل **`al_israa_smart_swap_ios_unsigned.ipa`** من قسم **Releases**.
   2. ثبته على الآيفون من Windows عبر **Sideloadly** أو **AltStore** باستخدام كابل USB وحساب Apple ID عادي (ثم فعّل الثقة من `الإعدادات ← عام ← VPN وإدارة الجهاز`).
 - **للرفع على TestFlight / App Store:** استخدم ملف `codemagic.yaml` المرفق أو افتح مجلد `ios/` على macOS عبر **Xcode**.
-- **دليل التوزيع المدرسي والترقية للمتاجر:** راجع [DISTRIBUTION_GUIDE.md](DISTRIBUTION_GUIDE.md) وروابط [سياسة الخصوصية](https://mohamedeltokhy437.github.io/al-israa-smart-swap/privacy-policy.html) و[الدعم الفني](https://mohamedeltokhy437.github.io/al-israa-smart-swap/support.html).
+- **دليل التوزيع المدرسي والترقية للمتاجر:** راجع [DISTRIBUTION_GUIDE.md](DISTRIBUTION_GUIDE.md) وصفحات [سياسة الخصوصية](web/privacy-policy.html) و[الدعم الفني](web/support.html) المنشورة تلقائياً مع التطبيق على GitHub Pages.
 
 ---
 

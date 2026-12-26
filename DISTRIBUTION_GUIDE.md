@@ -7,17 +7,15 @@
 ## 1) التوزيع المجاني الفوري داخل المدرسة (بدون رسوم Apple أو Google)
 
 ### 🍎 لهواتف iPhone (الطريقة الأسهل — خلال 15 ثانية)
-1. افتحي رابط التطبيق المباشر من متصفح **Safari**:
-   `https://mohamedeltokhy437.github.io/al-israa-smart-swap/`
+1. افتحي رابط التطبيق المباشر (GitHub Pages الخاص بمؤسسة المدرسة) من متصفح **Safari**.
 2. اضغطي زر **المشاركة (Share)** في أسفل Safari.
 3. اختاري **إضافة إلى الشاشة الرئيسية (Add to Home Screen)** ← **إضافة**.
 4. سيظهر التطبيق على شاشة الآيفون **بشعار ثانوية الإسراء** ويفتح ملء الشاشة (Full-Screen) بالوضع النهاري والداكن وطباعة AirPrint PDF.
 
-*(خيار بديل لتثبيت ملف `.ipa` الأصلي على الآيفون من Windows مجاناً: حمّلي `al_israa_smart_swap_ios_unsigned.ipa` من [Releases](https://github.com/MohamedEltokhy437/al-israa-smart-swap/releases) وثبّتيه عبر **Sideloadly** أو **AltStore** بكابل USB وحساب Apple ID عادي).*
+*(خيار بديل لتثبيت ملف `.ipa` الأصلي على الآيفون من Windows مجاناً: حمّلي `al_israa_smart_swap_ios_unsigned.ipa` من قسم **Releases** وثبّتيه عبر **Sideloadly** أو **AltStore** بكابل USB وحساب Apple ID عادي).*
 
 ### 🤖 لهواتف Android (تثبيت مباشر)
-1. افتحي صفحة الإصدارات:
-   `https://github.com/MohamedEltokhy437/al-israa-smart-swap/releases`
+1. افتحي قسم **Releases** في مستودع المدرسة.
 2. حمّلي ملف **`al_israa_smart_swap_android.apk`**.
 3. افتحي الملف ← اسمح بالتثبيت من مصادر غير معروفة ← **تثبيت**.
 
@@ -54,13 +52,10 @@
    ```bash
    flutter build appbundle --release
    ```
-4. ارفع ملف `build/app/outputs/bundle/release/app-release.aab` على Google Play Console مع رابط سياسة الخصوصية:
-   `https://mohamedeltokhy437.github.io/al-israa-smart-swap/privacy-policy.html`
+4. ارفع ملف `build/app/outputs/bundle/release/app-release.aab` على Google Play Console مع رابط سياسة الخصوصية (`/privacy-policy.html` على رابط GitHub Pages الخاص بالمدرسة).
 
 ### ب) Apple App Store Connect ($99/سنة)
 1. أنشئ التطبيق في App Store Connect بالمعرّف `kw.edu.alisraa.alIsraaSmartSwap`.
 2. اربط مستودع GitHub بمنصة **Codemagic** (تستخدم ملف `codemagic.yaml` الموجود في المشروع) لتوقيع ورفع النسخة تلقائياً إلى **TestFlight** و **App Store** بدون الحاجة لجهاز Mac.
-3. في ملاحظات مراجعة Apple (**App Review Notes**)، اذكر أن التطبيق يوفّر **الوضع التجريبي (Demo Mode)** بضغطة واحدة لمعاينة كافة المزايا بدون بيانات شخصية، وأضف روابط:
-   - **Privacy Policy URL:** `https://mohamedeltokhy437.github.io/al-israa-smart-swap/privacy-policy.html`
-   - **Support URL:** `https://mohamedeltokhy437.github.io/al-israa-smart-swap/support.html`
+3. في ملاحظات مراجعة Apple (**App Review Notes**)، اذكر أن التطبيق يوفّر **الوضع التجريبي (Demo Mode)** بضغطة واحدة لمعاينة كافة المزايا بدون بيانات شخصية، وأضف روابط `/privacy-policy.html` و `/support.html` من رابط GitHub Pages الخاص بالمدرسة.
 4. **موصى به للمدارس:** اطلب توزيع التطبيق كـ **Unlisted App** عبر Apple Business/School Manager ليصل فقط لرابط المدرسة دون ظهوره في البحث العام.
