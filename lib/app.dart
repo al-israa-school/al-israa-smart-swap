@@ -10,12 +10,40 @@ import 'features/auth/presentation/screens/access_gate_screen.dart';
 import 'shell/presentation/home_shell.dart';
 
 /// Root Flutter widget configured for full Arabic RTL localization,
-/// persistent Light/Dark themes, and privacy access gating across iOS & Android.
-class AlIsraaSmartSwapApp extends ConsumerWidget {
+/// persistent Light/Dark themes, privacy access gating, and clean frame
+/// recovery when resuming from background on iOS Safari PWA & native mobile.
+class AlIsraaSmartSwapApp extends ConsumerStatefulWidget {
   const AlIsraaSmartSwapApp({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<AlIsraaSmartSwapApp> createState() =>
+      _AlIsraaSmartSwapAppState();
+}
+
+class _AlIsraaSmartSwapAppState extends ConsumerState<AlIsraaSmartSwapApp>
+    with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      // Ensure CanvasKit / Skia immediately paints a fresh frame after iOS resume.
+      WidgetsBinding.instance.scheduleFrame();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final themeMode = ref.watch(themeModeProvider);
     final isLocked = ref.watch(accessProvider.select((s) => s.isLocked));
 

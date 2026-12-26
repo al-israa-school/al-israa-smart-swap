@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -85,7 +86,7 @@ class _PinKeypadState extends State<PinKeypad> {
 
     return Focus(
       focusNode: _focusNode,
-      autofocus: true,
+      autofocus: !kIsWeb,
       onKeyEvent: _handleKeyEvent,
       child: Column(
         mainAxisSize: MainAxisSize.min,

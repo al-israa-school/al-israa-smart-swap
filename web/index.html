@@ -5,14 +5,13 @@
 
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="description" content="منظومة التبديل الذكي والاحتياط — قسم الكيمياء والفيزياء، ثانوية الإسراء للبنات — دولة الكويت">
   <meta name="theme-color" content="#094F52">
 
-  <!-- iOS Full-Screen Home Screen App (PWA) -->
+  <!-- iOS Home Screen App (opaque status bar prevents WebKit ~59px touch-offset bug) -->
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <meta name="apple-mobile-web-app-title" content="التبديل الذكي">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
 
@@ -29,6 +28,7 @@
       height: 100%;
       background-color: #094F52;
       overscroll-behavior: none;
+      touch-action: manipulation;
       -webkit-tap-highlight-color: transparent;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
@@ -43,18 +43,16 @@
       background: linear-gradient(145deg, #07393C 0%, #094F52 55%, #0D6E6B 100%);
       color: #FFFFFF;
       z-index: 9999;
-      transition: opacity 0.28s ease-out;
+      transition: opacity 0.22s ease-out;
     }
     #splash img {
       width: 112px;
       height: 112px;
       border-radius: 26px;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
     }
     #splash .title {
       font-size: 18px;
       font-weight: 700;
-      letter-spacing: 0.2px;
     }
     #splash .sub {
       font-size: 13px;
@@ -62,6 +60,20 @@
       opacity: 0.9;
     }
   </style>
+  <script>
+    // Cap CanvasKit WebGL surfaces to prevent iOS Safari GPU memory deadlocks.
+    window.flutterConfiguration = {
+      canvasKitMaximumSurfaces: 2
+    };
+    // Unregister any deprecated Flutter service workers that could serve stale iOS PWA caches.
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.getRegistrations().then(function (regs) {
+        for (var i = 0; i < regs.length; i++) {
+          regs[i].unregister();
+        }
+      }).catch(function () {});
+    }
+  </script>
 </head>
 <body>
   <div id="splash" aria-label="جاري التحميل">
@@ -74,7 +86,7 @@
       var splash = document.getElementById('splash');
       if (splash) {
         splash.style.opacity = '0';
-        setTimeout(function () { splash.remove(); }, 300);
+        setTimeout(function () { splash.remove(); }, 250);
       }
     });
   </script>
