@@ -62,6 +62,7 @@ class SchedulesScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: 12),
                   DropdownButtonFormField<String>(
+                    key: ValueKey<String>(activeDept.id),
                     initialValue: activeDept.id,
                     isExpanded: true,
                     dropdownColor: p.cardBg,

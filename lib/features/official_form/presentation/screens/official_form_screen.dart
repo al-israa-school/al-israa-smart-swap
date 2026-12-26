@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -205,9 +206,11 @@ class _OfficialFormScreenState extends ConsumerState<OfficialFormScreen> {
           ),
         ),
         const SizedBox(height: 14),
-        _OfficialFormSheetPreview(
-          copyTitle: 'نسخة رئيسة القسم',
-          record: record,
+        RepaintBoundary(
+          child: _OfficialFormSheetPreview(
+            copyTitle: 'نسخة رئيسة القسم',
+            record: record,
+          ),
         ),
         if (dualCopy) ...<Widget>[
           const Padding(
@@ -230,9 +233,11 @@ class _OfficialFormScreenState extends ConsumerState<OfficialFormScreen> {
               ],
             ),
           ),
-          _OfficialFormSheetPreview(
-            copyTitle: 'نسخة الإدارة المدرسية',
-            record: record,
+          RepaintBoundary(
+            child: _OfficialFormSheetPreview(
+              copyTitle: 'نسخة الإدارة المدرسية',
+              record: record,
+            ),
           ),
         ],
       ],
@@ -269,13 +274,15 @@ class _OfficialFormSheetPreview extends StatelessWidget {
         ),
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: AppColors.teal600, width: 2.5),
-        boxShadow: const <BoxShadow>[
-          BoxShadow(
-            color: Color(0x180D7377),
-            blurRadius: 14,
-            offset: Offset(0, 4),
-          ),
-        ],
+        boxShadow: kIsWeb
+            ? null
+            : const <BoxShadow>[
+                BoxShadow(
+                  color: Color(0x180D7377),
+                  blurRadius: 14,
+                  offset: Offset(0, 4),
+                ),
+              ],
       ),
       padding: const EdgeInsets.all(5),
       child: Container(

@@ -199,13 +199,6 @@ class _AccessGateScreenState extends ConsumerState<AccessGateScreen> {
                                 color: AppColors.gold400,
                                 width: 2.5,
                               ),
-                              boxShadow: const <BoxShadow>[
-                                BoxShadow(
-                                  color: Color(0x44000000),
-                                  blurRadius: 16,
-                                  offset: Offset(0, 6),
-                                ),
-                              ],
                             ),
                             child: ClipOval(
                               child: Image.asset(
@@ -243,13 +236,6 @@ class _AccessGateScreenState extends ConsumerState<AccessGateScreen> {
                               color: p.cardBg,
                               borderRadius: BorderRadius.circular(20),
                               border: Border.all(color: p.cardBorder),
-                              boxShadow: const <BoxShadow>[
-                                BoxShadow(
-                                  color: Color(0x33041C1E),
-                                  blurRadius: 24,
-                                  offset: Offset(0, 10),
-                                ),
-                              ],
                             ),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,

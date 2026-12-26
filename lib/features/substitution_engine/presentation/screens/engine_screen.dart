@@ -124,6 +124,7 @@ class _EngineScreenState extends ConsumerState<EngineScreen> {
                         child: _LabeledField(
                           label: 'اليوم',
                           child: DropdownButtonFormField<int>(
+                            key: ValueKey<int>(selection.dayIndex),
                             initialValue: selection.dayIndex,
                             isExpanded: true,
                             dropdownColor: p.cardBg,
@@ -181,6 +182,7 @@ class _EngineScreenState extends ConsumerState<EngineScreen> {
                   _LabeledField(
                     label: 'المعلمة (قسم الكيمياء والفيزياء)',
                     child: DropdownButtonFormField<String>(
+                      key: ValueKey<String>(selection.teacherId),
                       initialValue: selection.teacherId,
                       isExpanded: true,
                       dropdownColor: p.cardBg,
@@ -207,6 +209,7 @@ class _EngineScreenState extends ConsumerState<EngineScreen> {
                   _LabeledField(
                     label: 'سبب التبديل / الاحتياط',
                     child: DropdownButtonFormField<String>(
+                      key: ValueKey<String>(selection.reason),
                       initialValue: selection.reason,
                       isExpanded: true,
                       dropdownColor: p.cardBg,

@@ -1,8 +1,10 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
 
 /// Reusable lightweight card container adapting smoothly to Light & Dark themes.
+/// Avoids expensive Gaussian blur shadows & offscreen clip layers on Web/iOS PWA.
 class SoftCard extends StatelessWidget {
   const SoftCard({
     super.key,
@@ -35,23 +37,25 @@ class SoftCard extends StatelessWidget {
         gradient: gradient,
         borderRadius: BorderRadius.circular(borderRadius),
         border: Border.all(color: resolvedBorder),
-        boxShadow: palette.isDark
+        boxShadow: kIsWeb
+            ? null
+            : palette.isDark
             ? const <BoxShadow>[
                 BoxShadow(
-                  color: Color(0x2A000000),
-                  blurRadius: 14,
-                  offset: Offset(0, 4),
+                  color: Color(0x22000000),
+                  blurRadius: 8,
+                  offset: Offset(0, 2),
                 ),
               ]
             : const <BoxShadow>[
                 BoxShadow(
-                  color: Color(0x0F0D7377),
-                  blurRadius: 16,
-                  offset: Offset(0, 5),
+                  color: Color(0x0D0D7377),
+                  blurRadius: 10,
+                  offset: Offset(0, 3),
                 ),
               ],
       ),
-      clipBehavior: Clip.antiAlias,
+      clipBehavior: topAccentColor != null ? Clip.hardEdge : Clip.none,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,

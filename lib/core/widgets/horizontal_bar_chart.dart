@@ -85,29 +85,22 @@ class _BarRow extends StatelessWidget {
         ),
         const SizedBox(width: 8),
         Expanded(
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-            child: Container(
-              height: 16,
+          child: Container(
+            height: 16,
+            decoration: BoxDecoration(
               color: p.barTrackBg,
-              alignment: AlignmentDirectional.centerStart,
-              child: TweenAnimationBuilder<double>(
-                duration: const Duration(milliseconds: 420),
-                curve: Curves.easeOutCubic,
-                tween: Tween<double>(begin: 0, end: ratio),
-                builder: (context, animatedRatio, _) {
-                  return FractionallySizedBox(
-                    widthFactor: animatedRatio == 0 ? 0.015 : animatedRatio,
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: item.value == 0
-                            ? (p.isDark ? AppColors.slate600 : AppColors.slate300)
-                            : item.color,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                    ),
-                  );
-                },
+              borderRadius: BorderRadius.circular(8),
+            ),
+            alignment: AlignmentDirectional.centerStart,
+            child: FractionallySizedBox(
+              widthFactor: ratio == 0 ? 0.015 : ratio,
+              child: Container(
+                decoration: BoxDecoration(
+                  color: item.value == 0
+                      ? (p.isDark ? AppColors.slate600 : AppColors.slate300)
+                      : item.color,
+                  borderRadius: BorderRadius.circular(8),
+                ),
               ),
             ),
           ),

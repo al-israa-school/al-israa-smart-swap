@@ -32,14 +32,12 @@ class AlIsraaSmartSwapApp extends ConsumerWidget {
       theme: AppTheme.buildLightTheme(),
       darkTheme: AppTheme.buildDarkTheme(),
       themeMode: themeMode,
+      // Switch themes in 1 crisp frame instead of 12 interpolated frames of
+      // Arabic text re-shaping (prevents multi-second stalls on iOS Web/CanvasKit).
+      themeAnimationDuration: Duration.zero,
       home: Directionality(
         textDirection: TextDirection.rtl,
-        child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 240),
-          child: isLocked
-              ? const AccessGateScreen(key: ValueKey<String>('access-gate'))
-              : const HomeShell(key: ValueKey<String>('home-shell')),
-        ),
+        child: isLocked ? const AccessGateScreen() : const HomeShell(),
       ),
     );
   }

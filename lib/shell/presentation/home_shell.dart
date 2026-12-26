@@ -13,19 +13,29 @@ import '../../features/schedules/presentation/screens/schedules_screen.dart';
 import '../../features/substitution_engine/presentation/providers/engine_providers.dart';
 import '../../features/substitution_engine/presentation/screens/engine_screen.dart';
 
-/// Root navigation shell keeping all 6 feature screens mounted in an
-/// [IndexedStack] so tab switching is 0ms instant and preserves scroll state.
+/// Root navigation shell rendering only the active tab for minimal memory
+/// footprint and instant 60fps interactions on iOS Safari PWA, iOS & Android.
 class HomeShell extends ConsumerWidget {
   const HomeShell({super.key});
 
-  static const List<Widget> _pages = <Widget>[
-    DashboardScreen(),
-    EngineScreen(),
-    SchedulesScreen(),
-    DirectoryScreen(),
-    RecordsScreen(),
-    OfficialFormScreen(),
-  ];
+  Widget _buildActiveTab(int index) {
+    switch (index) {
+      case 0:
+        return const DashboardScreen(key: PageStorageKey<String>('tab_dashboard'));
+      case 1:
+        return const EngineScreen(key: PageStorageKey<String>('tab_engine'));
+      case 2:
+        return const SchedulesScreen(key: PageStorageKey<String>('tab_schedules'));
+      case 3:
+        return const DirectoryScreen(key: PageStorageKey<String>('tab_directory'));
+      case 4:
+        return const RecordsScreen(key: PageStorageKey<String>('tab_records'));
+      case 5:
+        return const OfficialFormScreen(key: PageStorageKey<String>('tab_form'));
+      default:
+        return const DashboardScreen(key: PageStorageKey<String>('tab_dashboard'));
+    }
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -39,7 +49,7 @@ class HomeShell extends ConsumerWidget {
           const AppBrandHeader(),
           if (isDemoMode) const _DemoModeBanner(),
           Expanded(
-            child: IndexedStack(index: activeIndex, children: _pages),
+            child: RepaintBoundary(child: _buildActiveTab(activeIndex)),
           ),
         ],
       ),

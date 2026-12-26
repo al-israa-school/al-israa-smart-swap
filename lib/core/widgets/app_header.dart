@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -22,13 +23,15 @@ class AppBrandHeader extends ConsumerWidget {
     return Container(
       decoration: BoxDecoration(
         gradient: palette.headerGradient,
-        boxShadow: const <BoxShadow>[
-          BoxShadow(
-            color: Color(0x33052426),
-            blurRadius: 12,
-            offset: Offset(0, 4),
-          ),
-        ],
+        boxShadow: kIsWeb
+            ? null
+            : const <BoxShadow>[
+                BoxShadow(
+                  color: Color(0x33052426),
+                  blurRadius: 12,
+                  offset: Offset(0, 4),
+                ),
+              ],
       ),
       child: SafeArea(
         bottom: false,
@@ -107,20 +110,12 @@ class AppBrandHeader extends ConsumerWidget {
                     onTap: () => ref.read(themeModeProvider.notifier).toggle(),
                     child: Padding(
                       padding: const EdgeInsets.all(8.5),
-                      child: AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 220),
-                        transitionBuilder: (child, anim) => RotationTransition(
-                          turns: anim,
-                          child: FadeTransition(opacity: anim, child: child),
-                        ),
-                        child: Icon(
-                          isDark
-                              ? Icons.light_mode_rounded
-                              : Icons.dark_mode_rounded,
-                          key: ValueKey<bool>(isDark),
-                          color: isDark ? AppColors.gold200 : Colors.white,
-                          size: 20,
-                        ),
+                      child: Icon(
+                        isDark
+                            ? Icons.light_mode_rounded
+                            : Icons.dark_mode_rounded,
+                        color: isDark ? AppColors.gold200 : Colors.white,
+                        size: 20,
                       ),
                     ),
                   ),

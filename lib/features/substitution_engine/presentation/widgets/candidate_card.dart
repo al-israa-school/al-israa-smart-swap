@@ -53,28 +53,14 @@ class CandidateCard extends StatelessWidget {
         ? accentHex.withValues(alpha: 0.45)
         : AppColors.parseHex(dept.borderColorHex, fallback: AppColors.teal200);
 
-    return Container(
-      decoration: BoxDecoration(
-        color: p.cardBg,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: p.subtleBorder),
-        boxShadow: p.isDark
-            ? const <BoxShadow>[
-                BoxShadow(
-                  color: Color(0x22000000),
-                  blurRadius: 8,
-                  offset: Offset(0, 2),
-                ),
-              ]
-            : const <BoxShadow>[
-                BoxShadow(
-                  color: Color(0x0A0F172A),
-                  blurRadius: 8,
-                  offset: Offset(0, 2),
-                ),
-              ],
-      ),
-      padding: const EdgeInsets.all(13),
+    return RepaintBoundary(
+      child: Container(
+        decoration: BoxDecoration(
+          color: p.cardBg,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: p.subtleBorder),
+        ),
+        padding: const EdgeInsets.all(13),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
@@ -334,6 +320,7 @@ class CandidateCard extends StatelessWidget {
             ],
           ),
         ],
+      ),
       ),
     );
   }

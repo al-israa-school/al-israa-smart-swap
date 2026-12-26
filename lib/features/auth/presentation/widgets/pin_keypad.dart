@@ -108,11 +108,10 @@ class _PinKeypadState extends State<PinKeypad> {
                     ? AppColors.teal600
                     : p.cardBgAlt;
 
-                return AnimatedContainer(
-                  duration: const Duration(milliseconds: 140),
+                return Container(
                   margin: const EdgeInsets.symmetric(horizontal: 9),
-                  width: filled ? 18 : 16,
-                  height: filled ? 18 : 16,
+                  width: 17,
+                  height: 17,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     color: fillColor,
